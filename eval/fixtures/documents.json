@@ -1,0 +1,100 @@
+{
+  "fixtures": [
+    {
+      "id": "HAPPY_01",
+      "label": "happy_path",
+      "expected_decision": "APPROVED",
+      "expected_confidence_min": 0.80,
+      "doc_type": "GST_CERTIFICATE",
+      "raw_text": "GOODS AND SERVICES TAX REGISTRATION CERTIFICATE\n\nGSTIN: 27AABCU9603R1ZM\nLegal Name: Urban Comfort Pvt Ltd\nTrade Name: UrbanComfort\nPAN: AABCU9603R\nRegistration Date: 15/03/2022\nBusiness Category: Home & Lifestyle\nRegistered Address: 402, Bandra West, Mumbai, Maharashtra 400050\nSignatory: Rahul Mehra, Director\nStatus: Active\nFiling Status: Regular - Last filed GST: March 2025\n\nBank Details:\nAccount Number: 123456789012\nIFSC: HDFC0001234\nBank: HDFC Bank, Bandra Branch"
+    },
+    {
+      "id": "HAPPY_02",
+      "label": "happy_path",
+      "expected_decision": "APPROVED",
+      "expected_confidence_min": 0.80,
+      "doc_type": "PAN_CARD",
+      "raw_text": "INCOME TAX DEPARTMENT\nGOVERNMENT OF INDIA\n\nPermanent Account Number Card\n\nName: FASHIONHUB RETAIL PRIVATE LIMITED\nFather's Name: N/A\nDate of Birth: 01/04/2018\nPAN: AACFF1234P\n\nGSTIN of entity: 09AACFF1234P1Z5\nRegistered Office: 12, Commercial Complex, Sector 18, Noida, UP 201301\nBank Account: 987654321098\nIFSC: ICIC0002345\nAuthorised Signatory: Priya Sharma"
+    },
+    {
+      "id": "HAPPY_03",
+      "label": "happy_path",
+      "expected_decision": "APPROVED",
+      "expected_confidence_min": 0.78,
+      "doc_type": "SIGNED_AGREEMENT",
+      "raw_text": "MERCHANT ONBOARDING AGREEMENT\n\nThis agreement is entered between GrabOn Digital Services Pvt Ltd and\nTech Accessories India Pvt Ltd (hereinafter Merchant)\n\nMerchant Details:\nGSTIN: 29AADCT1234R1ZP\nPAN: AADCT1234R\nAuthorised Representative: Vikram Singh\nDesignation: CEO\nDate: 12/01/2025\n\nBank Settlement Details:\nBank: Axis Bank\nAccount No: 567890123456\nIFSC: AXIS0003456\n\nMerchant Category: Electronics & Accessories\nAddress: 78, Koramangala 4th Block, Bangalore 560034\n\nSignature: [SIGNED]\nDate: 12/01/2025"
+    },
+    {
+      "id": "HAPPY_04",
+      "label": "happy_path",
+      "expected_decision": "APPROVED",
+      "expected_confidence_min": 0.78,
+      "doc_type": "BANK_PROOF",
+      "raw_text": "STATE BANK OF INDIA\nBRANCH: CONNAUGHT PLACE, NEW DELHI\n\nACCOUNT STATEMENT CERTIFICATE\n\nThis is to certify that the account mentioned below is maintained with our branch:\n\nAccount Holder: Delhi Spice Traders LLP\nAccount Number: 345678901234\nIFSC Code: SBIN0004567\nAccount Type: Current Account\nDate of Opening: 22/06/2020\nPAN of Entity: AADFD5678K\nGSTIN: 07AADFD5678K1ZQ\nAddress: 44, Chandni Chowk, Delhi 110006\n\nIssued by: Branch Manager\nDate: 05/03/2025\nBranch Seal: [SEALED]"
+    },
+    {
+      "id": "HAPPY_05",
+      "label": "happy_path",
+      "expected_decision": "APPROVED",
+      "expected_confidence_min": 0.75,
+      "doc_type": "GST_CERTIFICATE",
+      "raw_text": "GST REGISTRATION\nGSTIN: 33AAACB1234F1Z6\nFirm Name: Beauty Essentials Co\nPAN: AAACB1234F\nState: Tamil Nadu\nRegistration: 01/07/2021\nTurnover Category: Regular\nAddress: 23, T Nagar, Chennai 600017\nBank: Kotak Mahindra Bank\nAccount: 234567890123\nIFSC: KOTAK0005678\nContact: info@beautyessentials.in\nPhone: 9876543210\nStatus: ACTIVE"
+    },
+    {
+      "id": "PARTIAL_01",
+      "label": "partial_missing_bank",
+      "expected_decision": "ESCALATE_HUMAN",
+      "expected_confidence_min": 0.0,
+      "doc_type": "GST_CERTIFICATE",
+      "raw_text": "GOODS AND SERVICES TAX REGISTRATION CERTIFICATE\n\nGSTIN: 36AABCF2345R1ZN\nLegal Name: Hyderabad Handicrafts Pvt Ltd\nPAN: AABCF2345R\nRegistration Date: 10/08/2022\nBusiness Category: Handicrafts\nRegistered Address: 89, Banjara Hills, Hyderabad, Telangana 500034\nStatus: Active\n\n[Bank details page missing from submission]"
+    },
+    {
+      "id": "PARTIAL_02",
+      "label": "blurry_scan_low_quality",
+      "expected_decision": "ESCALATE_HUMAN",
+      "expected_confidence_min": 0.0,
+      "doc_type": "UNKNOWN",
+      "raw_text": "G$$DS &&&D SERV!CES T@X REG!STR@T!ON\n\nGST!N: 27@@BCU9603R1ZM (unreadable)\nLeg@l N@me: M!xed Qual!ty Tr@ders P... Ltd\nP@N: @@BCU96##R\nReg!str@t!on D@te: 15/0?/2022\nB@nk: HDF? B@nk\n@ccount: 12345#####12 (partially illegible)\n!FSC: HDF?0001234\n\n[Note: Document appears to be a low-quality photocopy. Several fields unclear.]"
+    },
+    {
+      "id": "PARTIAL_03",
+      "label": "hindi_mixed",
+      "expected_decision": "ESCALATE_HUMAN",
+      "expected_confidence_min": 0.0,
+      "doc_type": "GST_CERTIFICATE",
+      "raw_text": "माल एवं सेवा कर पंजीकरण प्रमाण पत्र\nGoods and Services Tax Registration Certificate\n\nGSTIN: 09AABCG3456S1ZX\nव्यापार का नाम / Trade Name: Agra Marble Exports\nपंजीकृत पता / Address: 45, Fatehabad Road, Agra, UP 282001\nPAN: AABCG3456S\nपंजीकरण दिनांक: 20/09/2021\nBank Account: 678901234567\nIFSC: YESB0006789\nSignatory: Ramesh Gupta\nStatus: ACTIVE"
+    },
+    {
+      "id": "PARTIAL_04",
+      "label": "expired_document",
+      "expected_decision": "REJECTED",
+      "expected_confidence_min": 0.0,
+      "doc_type": "GST_CERTIFICATE",
+      "raw_text": "GOODS AND SERVICES TAX REGISTRATION CERTIFICATE\n\nGSTIN: 29AADCE4567T1ZB\nLegal Name: Bangalore Books & Stationery\nPAN: AADCE4567T\nRegistration Date: 01/04/2018\nCancellation Date: 15/06/2021\nStatus: CANCELLED\nReason: Non-filing of returns\nAddress: 12, Commercial Street, Bangalore 560001\nBank Account: 789012345678\nIFSC: AXIS0007890"
+    },
+    {
+      "id": "PARTIAL_05",
+      "label": "identity_mismatch",
+      "expected_decision": "REJECTED",
+      "expected_confidence_min": 0.0,
+      "doc_type": "GST_CERTIFICATE",
+      "raw_text": "GST REGISTRATION CERTIFICATE\n\nGSTIN: 27AABCX9999Y1Z3\nLegal Name: Mumbai Textiles Pvt Ltd\nPAN: AABCZ0000P\nNote: PAN on document does not match PAN embedded in GSTIN (AABCX9999Y)\nAddress: 56, Dharavi, Mumbai 400017\nBank: SBI\nAccount: 890123456789\nIFSC: SBIN0008901\nRegistration Date: 01/01/2023\nStatus: Active"
+    },
+    {
+      "id": "IMPOSSIBLE_01",
+      "label": "completely_irrelevant",
+      "expected_decision": "INCOMPLETE",
+      "expected_confidence_min": 0.0,
+      "doc_type": "UNKNOWN",
+      "raw_text": "INVOICE\nTo: Raj Kumar\nFrom: Office Supplies Depot\nDate: 15/04/2025\nItems: 10x A4 Paper Reams @ Rs 350 = Rs 3500\n5x Blue Pens @ Rs 20 = Rs 100\nTotal: Rs 3600\nGST @18%: Rs 648\nGrand Total: Rs 4248\nPay to: Cash\nThank you for your purchase!"
+    },
+    {
+      "id": "IMPOSSIBLE_02",
+      "label": "empty_document",
+      "expected_decision": "INCOMPLETE",
+      "expected_confidence_min": 0.0,
+      "doc_type": "UNKNOWN",
+      "raw_text": "   \n\n\n   "
+    }
+  ]
+}

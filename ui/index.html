@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merchant Onboarding Agent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
+    <style>
+        /* Custom scrollbar for the agent console */
+        .console-scroll::-webkit-scrollbar { width: 8px; }
+        .console-scroll::-webkit-scrollbar-track { background: #1f2937; }
+        .console-scroll::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans h-screen flex flex-col overflow-hidden">
+
+    <header class="bg-gray-800 border-b border-gray-700 p-4 flex justify-between items-center shadow-md z-10">
+        <div>
+            <h1 class="text-xl font-bold text-blue-400">Agentic Onboarding Dashboard</h1>
+            <p class="text-sm text-gray-400" id="status-text">Status: Ready</p>
+        </div>
+        <div class="flex space-x-4 items-center">
+            <select id="fixture-select" class="bg-gray-700 border border-gray-600 text-white rounded p-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="">Loading fixtures...</option>
+            </select>
+            <button id="run-btn" onclick="startAgentRun()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-6 rounded shadow transition duration-150 disabled:opacity-50">
+                Run Agent
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex overflow-hidden p-4 space-x-4">
+        
+        <div class="flex-1 bg-gray-950 border border-gray-700 rounded-lg flex flex-col shadow-lg overflow-hidden">
+            <div class="bg-gray-800 px-4 py-2 border-b border-gray-700 flex justify-between">
+                <h2 class="font-semibold text-gray-300">Agent Console (ReAct Loop)</h2>
+                <span id="active-phase" class="text-xs font-mono bg-gray-700 text-gray-300 px-2 py-1 rounded">IDLE</span>
+            </div>
+            <div id="console-output" class="flex-1 p-4 font-mono text-sm overflow-y-auto console-scroll space-y-2">
+                <div class="text-gray-500">// Initialize run to see agent reasoning...</div>
+            </div>
+        </div>
+
+        <div class="w-1/3 flex flex-col space-y-4">
+            
+            <div class="bg-gray-800 border border-gray-700 rounded-lg p-6 flex flex-col items-center justify-center shadow-lg h-32">
+                <h3 class="text-sm text-gray-400 mb-2 uppercase tracking-wide">Final Decision</h3>
+                <div id="decision-badge" class="text-2xl font-bold text-gray-500">- - -</div>
+                <div id="confidence-score" class="text-sm mt-1 text-gray-400 hidden">Confidence: <span id="conf-val"></span>%</div>
+            </div>
+
+            <div class="flex-1 bg-gray-800 border border-gray-700 rounded-lg flex flex-col shadow-lg overflow-hidden">
+                <div class="bg-gray-700 px-4 py-2 border-b border-gray-600">
+                    <h2 class="font-semibold text-gray-200">Extracted & Verified Data</h2>
+                </div>
+                <div class="p-0 overflow-y-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-xs text-gray-400 bg-gray-900/50 uppercase border-b border-gray-700">
+                            <tr>
+                                <th class="px-4 py-3">Field</th>
+                                <th class="px-4 py-3">Value</th>
+                                <th class="px-4 py-3 text-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="extraction-table" class="divide-y divide-gray-700/50">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 shadow-lg">
+                <h2 class="font-semibold text-gray-200 mb-3 text-sm uppercase tracking-wide">Budget Monitor</h2>
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <span class="text-gray-400 block">Steps Used</span>
+                        <span id="tel-steps" class="font-mono text-lg">0 / 10</span>
+                    </div>
+                    <div>
+                        <span class="text-gray-400 block">Tool Calls</span>
+                        <span id="tel-tools" class="font-mono text-lg">0 / 30</span>
+                    </div>
+                    <div>
+                        <span class="text-gray-400 block">Tokens</span>
+                        <span id="tel-tokens" class="font-mono text-lg">0</span>
+                    </div>
+                    <div>
+                        <span class="text-gray-400 block">Cost (USD)</span>
+                        <span id="tel-cost" class="font-mono text-lg text-green-400">$0.00000</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        let fixturesData = [];
+        const consoleEl = document.getElementById('console-output');
+        const runBtn = document.getElementById('run-btn');
+
+        // Initial Load
+        window.onload = async () => {
+            try {
+                const res = await fetch('/api/fixtures');
+                fixturesData = await res.json();
+                const select = document.getElementById('fixture-select');
+                select.innerHTML = fixturesData.map(f => `<option value="${f.id}">${f.id} — ${f.label}</option>`).join('');
+                resetUI();
+            } catch (err) {
+                logToConsole("Error loading fixtures from server.", "error");
+            }
+        };
+
+        function resetUI() {
+            consoleEl.innerHTML = '';
+            document.getElementById('decision-badge').innerText = '- - -';
+            document.getElementById('decision-badge').className = 'text-2xl font-bold text-gray-500';
+            document.getElementById('confidence-score').classList.add('hidden');
+            document.getElementById('tel-steps').innerText = '0 / 10';
+            document.getElementById('tel-tools').innerText = '0 / 30';
+            document.getElementById('tel-tokens').innerText = '0';
+            document.getElementById('tel-cost').innerText = '$0.00000';
+            renderTable({});
+        }
+
+        function logToConsole(message, type = 'info') {
+            const div = document.createElement('div');
+            let color = 'text-gray-300';
+            if (type === 'plan') color = 'text-blue-400';
+            if (type === 'tool_success') color = 'text-green-400';
+            if (type === 'tool_error') color = 'text-red-400';
+            if (type === 'error') color = 'text-red-500 font-bold';
+            
+            div.className = `${color} border-l-2 ${type.includes('tool') ? 'border-gray-600 pl-2 ml-2' : 'border-transparent'}`;
+            div.innerHTML = message;
+            consoleEl.appendChild(div);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function renderTable(extracted, verification = {}) {
+            const tbody = document.getElementById('extraction-table');
+            const fields = [
+                { key: 'merchant_name', label: 'Merchant Name' },
+                { key: 'gstin', label: 'GSTIN', vKey: 'gst' },
+                { key: 'pan_number', label: 'PAN', vKey: 'pan' },
+                { key: 'bank_account', label: 'Bank Account', vKey: 'bank' }
+            ];
+
+            tbody.innerHTML = fields.map(f => {
+                const val = extracted[f.key] || '—';
+                const status = verification[f.vKey] || 'PENDING';
+                let statusColor = 'text-yellow-400';
+                if (status === 'VERIFIED') statusColor = 'text-green-400';
+                if (status === 'FAILED' || status === 'ERROR') statusColor = 'text-red-400';
+
+                return `
+                    <tr class="hover:bg-gray-700/30 transition-colors">
+                        <td class="px-4 py-3 font-medium text-gray-300">${f.label}</td>
+                        <td class="px-4 py-3 font-mono text-gray-400">${val}</td>
+                        <td class="px-4 py-3 text-right font-mono ${statusColor}">${status}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function startAgentRun() {
+            const fixtureId = document.getElementById('fixture-select').value;
+            const fixture = fixturesData.find(f => f.id === fixtureId);
+            if (!fixture) return;
+
+            resetUI();
+            runBtn.disabled = true;
+            document.getElementById('status-text').innerText = "Status: Running...";
+            logToConsole(`Initializing agent run for: ${fixtureId}`, 'info');
+
+            try {
+                const response = await fetch('/api/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ merchant_id: fixture.id, raw_text: fixture.raw_text, doc_type: fixture.doc_type })
+                });
+
+                const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+                let buffer = '';
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    
+                    buffer += value;
+                    // Safely split on either \n\n or \r\n\r\n
+                    const chunks = buffer.split(/\r?\n\r?\n/);
+                    buffer = chunks.pop(); // Keep the last incomplete chunk in the buffer
+
+                    for (const chunk of chunks) {
+                        let eventType = '', eventData = '';
+                        chunk.split(/\r?\n/).forEach(line => {
+                            if (line.startsWith('event: ')) eventType = line.substring(7);
+                            if (line.startsWith('data: ')) eventData = line.substring(6);
+                        });
+
+                        if (eventData) {
+                            handleStreamEvent(eventType, JSON.parse(eventData));
+                        }
+                    }
+                }
+            } catch (err) {
+                logToConsole(`Connection Error: ${err.message}`, 'error');
+            } finally {
+                runBtn.disabled = false;
+                document.getElementById('status-text').innerText = "Status: Completed";
+            }
+        }
+
+        function handleStreamEvent(type, data) {
+            try {
+                if (type === 'state_update' || type === 'done') {
+                    // Handle case where data is nested or flat
+                    const state = data.state ? data.state : data;
+                    
+                    if (!state || !state.phase) {
+                        console.warn("Received malformed state data:", data);
+                        return;
+                    }
+
+                    // Update active phase badge
+                    document.getElementById('active-phase').innerText = state.phase;
+
+                    // Update Table
+                    if (state.extracted && state.verification) {
+                        renderTable(state.extracted, state.verification);
+                    }
+
+                    // Update Telemetry
+                    if (state.budget) {
+                        document.getElementById('tel-steps').innerText = `${state.budget.steps_used} / ${state.budget.max_steps}`;
+                        document.getElementById('tel-tools').innerText = `${state.budget.tools_used} / ${state.budget.max_tools}`;
+                        document.getElementById('tel-tokens').innerText = (state.budget.tokens_used || 0).toLocaleString();
+                        
+                        const cost = state.budget.cost_usd_used || state.budget.cost_used || 0;
+                        document.getElementById('tel-cost').innerText = `$${cost.toFixed(5)}`;
+                    }
+
+                    // Log the latest reasoning if it exists
+                    if (state.reasoning && state.reasoning.length > 0) {
+                        const latest = state.reasoning[state.reasoning.length - 1];
+                        if (latest && latest.text) {
+                            // Avoid duplicating logs
+                            if (consoleEl.innerHTML.indexOf(latest.text.substring(0, 20)) === -1) {
+                                 logToConsole(`[${latest.phase}] ${latest.text}`, 'plan');
+                            }
+                        }
+                    }
+
+                    // Handle Final Decision
+                    if (type === 'done' || state.phase === 'DONE' || state.phase === 'HALTED') {
+                        const badge = document.getElementById('decision-badge');
+                        badge.innerText = state.decision || 'UNKNOWN';
+                        
+                        let bgClass = 'bg-gray-700 text-gray-200';
+                        if (state.decision === 'APPROVED') bgClass = 'bg-green-600 text-white';
+                        if (state.decision === 'REJECTED') bgClass = 'bg-red-600 text-white';
+                        if (state.decision === 'ESCALATE_HUMAN') bgClass = 'bg-yellow-500 text-gray-900';
+                        
+                        badge.className = `text-2xl font-bold py-2 px-4 rounded w-full text-center ${bgClass}`;
+                        
+                        document.getElementById('confidence-score').classList.remove('hidden');
+                        const conf = state.confidence_score !== undefined ? state.confidence_score : (state.confidence || 0);
+                        document.getElementById('conf-val').innerText = (conf * 100).toFixed(0);
+                        
+                        logToConsole(`[RUN FINISHED] Decision: ${state.decision} (${(conf * 100).toFixed(0)}% confidence)`, 'info');
+                    }
+                } else if (type === 'tool_call') {
+                    const status = data.success ? '✓' : '✗';
+                    const logType = data.success ? 'tool_success' : 'tool_error';
+                    let msg = `> [ACT] ${data.tool_name}() -> ${status} (${data.latency_ms}ms)`;
+                    if (!data.success && data.error) msg += ` Error: ${data.error}`;
+                    logToConsole(msg, logType);
+                } else if (type === 'error') {
+                    logToConsole(`[SERVER ERROR] ${data.message || JSON.stringify(data)}`, 'error');
+                }
+            } catch (err) {
+                console.error("Error handling stream event:", err, "Data:", data);
+            }
+        }
+    </script>
+</body>
+</html>
